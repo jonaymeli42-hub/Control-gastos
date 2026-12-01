@@ -1,5 +1,6 @@
 import {validPendingExpenses} from './pending-expenses.js?v=silent-1';
 import AgendaModel from './agenda-model.js?v=field-kinds-1';
+import {validateLinkedPairs} from './linked-payments.js?v=linked-funding-1';
 // Money is stored as integer centavos. This module contains no personal data.
 export const DEFAULT_CATEGORIES = [{id:'food',name:'Comida'},{id:'outings',name:'Salidas'},{id:'fuel',name:'Combustible'},{id:'transport',name:'Transporte'},{id:'card',name:'Tarjeta'},{id:'uncategorized',name:'Sin categoría'}];
 export const emptyLedger = () => ({operations:[],categories:structuredClone(DEFAULT_CATEGORIES)});
@@ -15,7 +16,7 @@ export function validateLedger(input){
  for(const c of input.categories){keys(c,['id','name']);require(validId(c.id)&&!ids.has(c.id)&&typeof c.name==='string'&&c.name===c.name.trim()&&c.name.length>0&&c.name.length<=40,'Categoría inválida o repetida.');const name=c.name.toLocaleLowerCase('es');require(!names.has(name),'Los nombres de las categorías deben ser diferentes.');ids.add(c.id);names.add(name);}
  const opIds=new Set();let absoluteTotal=0;
  for(const op of input.operations){
-  keys(op,['id','kind','incomeSource','incomeCategory','categoryId','description','legs']);
+  keys(op,['id','kind','incomeSource','incomeCategory','categoryId','description','legs','paymentLink']);
   require(validId(op.id)&&!opIds.has(op.id),'Identificador de movimiento inválido o repetido.');opIds.add(op.id);
   require(['income','expense','transfer','month','saving-out','saving-in','loan-repayment'].includes(op.kind)&&typeof op.description==='string'&&op.description.length>0&&op.description.length<=100,'Tipo o descripción inválidos.');
   const linked=['transfer','month'].includes(op.kind);
@@ -28,6 +29,7 @@ export function validateLedger(input){
   if(op.incomeCategory!==undefined)require(op.kind==='income'&&((op.incomeSource==='own'&&['salary','mel','misa','extra'].includes(op.incomeCategory))||(op.incomeSource==='contribution'&&op.incomeCategory==='card-loan')),'Detalle del ingreso propio inválido.');
   if(op.kind==='expense')require(ids.has(op.categoryId),'El gasto necesita una categoría válida.');else require(op.categoryId===undefined,'Solo los gastos tienen categoría.');
  }
+ validateLinkedPairs(input.operations);
  require(new TextEncoder().encode(JSON.stringify(input)).length<=600000,'El registro alcanzó el límite de tamaño. Exportá una copia y consultá antes de agregar más movimientos.');
  return structuredClone(input);
 }
