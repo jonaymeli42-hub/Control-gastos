@@ -192,3 +192,7 @@ El usuario pide no volver a conectar Google en cada apertura. Firebase Auth usa 
 
 ## Fechas exactas en los pases entre meses
 El usuario pide elegir día, mes y año al pasar dinero. El formulario de pase muestra Fecha de salida y Fecha de entrada, que deben pertenecer a meses diferentes. Se registran las dos fechas elegidas, en la misma ubicación y con importes opuestos, como una sola operación. Al editar se conservan las fechas exactas existentes. Los rótulos Para/Desde incluyen el día de la contraparte.
+## Ingresos vinculados con pagos
+Los nuevos ingresos «Préstamos para pagos de tarjetas» y «Ingreso ajeno para pagos» pueden registrarse junto con un gasto de igual importe, fecha y ubicación. Los préstamos para tarjetas eligen una tarjeta de la Agenda de pagos; los ingresos ajenos indican si se destinan a una tarjeta o a una obligación bancaria y eligen el destino. Ambas operaciones se guardan en el ledger de Firestore en una sola transacción, comparten un identificador y cuentan como aporte más gasto, sin sumarse a ingresos propios ni cambiar el saldo neto. Los pagos parciales son pares independientes.
+
+Editar cualquiera de las dos partes abre el ingreso y el pago juntos. Eliminar cualquiera solicita confirmación y elimina ambas. Los ingresos históricos sin vínculo conservan el comportamiento anterior. El campo opcional `paymentLink` se valida y entra en el checksum del respaldo JSON; los respaldos históricos sin ese campo siguen siendo válidos.
