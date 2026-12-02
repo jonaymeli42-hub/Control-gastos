@@ -1,6 +1,6 @@
 const normalize=value=>String(value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLocaleLowerCase('es');
 const isCardCategory=category=>category?.id==='card'||/^tarjetas?$/.test(normalize(category?.name));
-const isLoansCategory=category=>/^prestamos?(?:\s+bancarios?)?$/.test(normalize(category?.name));
+const isLoansCategory=category=>category?.id==='loans'||/^prestamos?(?:\s+bancarios?)?$/.test(normalize(category?.name));
 
 function incomeDestination(operation){
  if(operation.paymentLink?.role==='income')return operation.paymentLink.targetType==='card'?{type:'card',targetId:operation.paymentLink.targetId,targetName:operation.paymentLink.targetName}:{type:'loans'};
