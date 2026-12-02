@@ -1,7 +1,7 @@
 import {validPendingExpenses} from './pending-expenses.js?v=silent-1';
 import AgendaModel from './agenda-model.js?v=field-kinds-1';
 import {validateLinkedPairs} from './linked-payments.js?v=linked-funding-1';
-import {isCardCategory} from './personal-finance.js?v=personal-finance-6';
+import {isCardCategory} from './personal-finance.js?v=personal-finance-7';
 // Money is stored as integer centavos. This module contains no personal data.
 export const DEFAULT_CATEGORIES = [{id:'food',name:'Comida'},{id:'outings',name:'Salidas'},{id:'fuel',name:'Combustible'},{id:'transport',name:'Transporte'},{id:'card',name:'Tarjeta'},{id:'uncategorized',name:'Sin categoría'}];
 export const emptyLedger = () => ({operations:[],categories:structuredClone(DEFAULT_CATEGORIES)});
