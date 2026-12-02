@@ -96,6 +96,36 @@ test('matches Préstamos funds with the user custom category name and exact Nove
  assert.equal(result.loansOwnContribution,12005784);assert.equal(result.loansSurplus,0);
 });
 
+test('applies external funds only to the selected expense category in the same month',()=>{
+ const ledger=emptyLedger();ledger.categories.push({id:'health',name:'Salud'});ledger.operations=[
+  income('health-funds','2026-11-02',100000,'contribution',{type:'category',targetId:'health'},'Ajeno para Salud'),
+  expense('health-payment','2026-11-08',75000,'health'),
+  expense('food-payment','2026-11-09',30000,'food'),
+  expense('health-next-month','2026-12-02',10000,'health')
+ ];
+ validateLedger(ledger);
+ const november=personalFinanceSummary(ledger,'2026-11'),december=personalFinanceSummary(ledger,'2026-12'),funding=externalFundingSummary(ledger,'2026-11');
+ assert.equal(november.categoryApplied,75000);assert.equal(november.externalApplied,75000);assert.equal(november.surplus,25000);assert.equal(november.ownExpensesReal,30000);
+ assert.deepEqual(november.categoryReconciliation,[{categoryId:'health',categoryName:'Salud',funds:100000,payments:75000,previouslyApplied:0,applied:75000,totalApplied:75000,ownContribution:0,surplus:25000}]);
+ assert.deepEqual(funding.categories,[{targetId:'health',targetName:'Salud',contribution:100000,loan:0}]);
+ assert.equal(december.categoryApplied,0);assert.equal(december.surplus,0);assert.equal(december.ownExpensesReal,10000);
+});
+
+test('does not double apply category funds to expenses already covered by card or Préstamos funds',()=>{
+ const ledger=emptyLedger();ledger.categories.push({id:'loans',name:'Préstamos'});ledger.operations=[
+  income('visa-funds','2026-11-01',50000,'contribution',card('visa','Visa')),
+  income('card-category-funds','2026-11-02',60000,'contribution',{type:'category',targetId:'card'},'Ajeno para Tarjeta'),
+  expense('visa-payment','2026-11-05',100000,'card',card('visa','Visa')),
+  income('loans-funds','2026-11-06',30000,'loan',{type:'loans'},'Préstamo para pagos'),
+  income('loans-category-funds','2026-11-07',40000,'contribution',{type:'category',targetId:'loans'},'Ajeno para Préstamos'),
+  expense('loans-payment','2026-11-10',100000,'loans')
+ ];
+ const result=personalFinanceSummary(ledger,'2026-11');
+ assert.equal(result.cardApplied,50000);assert.equal(result.loansApplied,30000);assert.equal(result.categoryApplied,90000);
+ assert.equal(result.externalApplied,170000);assert.equal(result.surplus,10000);assert.equal(result.ownExpensesReal,30000);
+ assert.deepEqual(result.categoryReconciliation.map(item=>[item.categoryId,item.previouslyApplied,item.applied,item.totalApplied,item.ownContribution]),[['loans',30000,40000,70000,30000],['card',50000,50000,100000,0]]);
+});
+
 test('keeps unspent external funds separate from personal income and does not carry them into a different month',()=>{
  const ledger=emptyLedger();ledger.operations=[income('own-october','2026-10-01',200000,'own',null,'Sueldo'),income('fund','2026-10-05',400000,'contribution',card('visa','Visa')) ,expense('paid','2026-10-12',350000,'card',card('visa','Visa')),expense('later','2026-11-12',100000,'card',card('visa','Visa'))];
  const october=personalFinanceSummary(ledger,'2026-10'),november=personalFinanceSummary(ledger,'2026-11');
@@ -184,12 +214,14 @@ test('new target fields validate and reject incompatible or malformed historical
  const bad=structuredClone(ledger);bad.operations[0].fundingTarget.targetId='';assert.throws(()=>validateLedger(bad));
  const wrong=structuredClone(ledger);wrong.operations[0].fundingTarget={type:'loans',targetId:'visa'};assert.throws(()=>validateLedger(wrong));
  const expenseLedger=emptyLedger();expenseLedger.operations=[expense('pay','2026-11-06',20000,'card',card('visa','Visa'))];assert.doesNotThrow(()=>validateLedger(expenseLedger));
+ const categoryTarget=emptyLedger();categoryTarget.operations=[income('category-fund','2026-11-05',20000,'contribution',{type:'category',targetId:'food'})];assert.doesNotThrow(()=>validateLedger(categoryTarget));
+ const invalidCategory=structuredClone(categoryTarget);invalidCategory.operations[0].fundingTarget.targetId='missing';assert.throws(()=>validateLedger(invalidCategory));
 });
 
 test('optional classifications round trip through JSON backup while old records stay valid',async()=>{
- const ledger=emptyLedger();ledger.operations=[income('fund','2026-11-05',20000,'loan',card('visa','Visa'))];
+ const ledger=emptyLedger();ledger.operations=[income('fund','2026-11-05',20000,'loan',card('visa','Visa')),income('category-fund','2026-11-06',30000,'contribution',{type:'category',targetId:'food'})];
  const backup=await makeBackup({ledger,revision:7});const restored=await validateBackup(backup);
- assert.deepEqual(restored,ledger);assert.equal(restored.operations[0].fundingTarget.targetName,'Visa');
+ assert.deepEqual(restored,ledger);assert.equal(restored.operations[0].fundingTarget.targetName,'Visa');assert.deepEqual(restored.operations[1].fundingTarget,{type:'category',targetId:'food'});
  const historical={...emptyLedger(),operations:[{id:'old',kind:'income',incomeSource:'contribution',description:'Ingreso antiguo',legs:[leg('2020-01-01',9000)]}]};
  assert.doesNotThrow(()=>validateLedger(historical));
 });
