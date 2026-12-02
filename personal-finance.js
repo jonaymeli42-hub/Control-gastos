@@ -2,6 +2,14 @@ const normalize=value=>String(value??'').normalize('NFD').replace(/[\u0300-\u036
 const isCardCategory=category=>category?.id==='card'||/^tarjetas?$/.test(normalize(category?.name));
 const isLoansCategory=category=>category?.id==='loans'||/^prestamos?\b/.test(normalize(category?.name));
 
+export function createExternalFundingTarget({source,purpose,targetId,targetName}={}){
+ if(!['contribution','loan'].includes(source))return null;
+ if(purpose==='loans')return {type:'loans'};
+ if(purpose==='category'&&typeof targetId==='string'&&targetId)return {type:'category',targetId};
+ if(purpose==='card'&&typeof targetId==='string'&&targetId&&typeof targetName==='string'&&targetName.trim())return {type:'card',targetId,targetName};
+ return null;
+}
+
 function incomeDestination(operation){
  if(operation.paymentLink?.role==='income')return operation.paymentLink.targetType==='card'?{type:'card',targetId:operation.paymentLink.targetId,targetName:operation.paymentLink.targetName}:{type:'loans'};
  const target=operation.fundingTarget;

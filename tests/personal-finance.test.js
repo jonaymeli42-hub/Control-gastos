@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {emptyLedger,validateLedger,makeBackup,validateBackup,totals} from '../ledger-model.js';
-import {externalFundingSummary,loanDescriptions,personalFinanceSummary} from '../personal-finance.js';
+import {createExternalFundingTarget,externalFundingSummary,loanDescriptions,personalFinanceSummary} from '../personal-finance.js';
 import {createLinkedPaymentPair,saveLinkedPair} from '../linked-payments.js';
 import {incomeOverview} from '../income-overview.js';
 
@@ -9,6 +9,14 @@ const leg=(date,cents,location='virtual')=>({date,location,cents});
 const income=(id,date,amount,source,target,description=id)=>({id,kind:'income',incomeSource:source,description,legs:[leg(date,amount)],...(target?{fundingTarget:target}:{})});
 const expense=(id,date,amount,categoryId,card)=>({id,kind:'expense',categoryId,description:id,legs:[leg(date,-amount)],...(card?{paymentTarget:card}:{})});
 const card=(id,name)=>({type:'card',targetId:id,targetName:name});
+
+test('ordinary income and expenses do not create external funding targets',()=>{
+ assert.equal(createExternalFundingTarget({source:'own',purpose:'category',targetId:'food'}),null);
+ assert.equal(createExternalFundingTarget({source:undefined,purpose:'category',targetId:'food'}),null);
+ assert.deepEqual(createExternalFundingTarget({source:'contribution',purpose:'category',targetId:'food'}),{type:'category',targetId:'food'});
+ assert.deepEqual(createExternalFundingTarget({source:'loan',purpose:'loans'}),{type:'loans'});
+ assert.equal(createExternalFundingTarget({source:'contribution',purpose:'card',targetId:'visa',targetName:''}),null);
+});
 
 test('classifies personal income, sources by destination, and costs per month/card without matching individual payments',()=>{
  const ledger=emptyLedger();ledger.categories.push({id:'loans',name:'Préstamos'});
