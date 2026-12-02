@@ -5,7 +5,7 @@ import {initVoiceExpense} from './voice-expense.js?v=silent-1';
 import {orderedMovementItems} from './movement-order.js?v=movement-order-1';
 import {emptyLedger,validateLedger,makeBackup,validateBackup,formatMoney,monthlySummary,ownIncomeCategory} from './ledger-model.js?v=personal-finance-1';
 import {paymentTargets,linkedPairFor,saveLinkedPair,removeLinkedPair,createLinkedPaymentPair} from './linked-payments.js?v=linked-funding-1';
-import {personalFinanceSummary,externalFundingSummary,loanDescriptions,isCardCategory,isLoansCategory} from './personal-finance.js?v=personal-finance-4';
+import {personalFinanceSummary,externalFundingSummary,loanDescriptions,isCardCategory,isLoansCategory} from './personal-finance.js?v=personal-finance-5';
 import {parseMoneyCents} from './money-input.js?v=amount-input-1';
 const live=document.body.dataset.appMode==='live';
 let nativeNoteError='';try{consumeNativeNote(createPendingExpenseStore(localStorage,live?SHARED_PENDING_KEY:'control-gastos-demo-pending-expenses-v1'),window.location,window.history);}catch{nativeNoteError='No pude importar la nota del anotador. Sigue guardada en la app Android.';}

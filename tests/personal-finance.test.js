@@ -85,6 +85,17 @@ test('applies November loan funds to loan-category payments and leaves only the 
  assert.equal(result.loansOwnContribution,57000);assert.equal(result.externalApplied,470000);assert.equal(result.surplus,0);
 });
 
+test('matches Préstamos funds with the user custom category name and exact November amounts',()=>{
+ const ledger=emptyLedger();ledger.categories.push({id:'b9932fcc-efbf-42b7-a6e7-6ba860cb27b2',name:'Prestamos míos y ajenos'});ledger.operations=[
+  income('external-302','2026-11-06',30200000,'contribution',{type:'loans'},'Ingreso ajeno para Préstamos'),
+  income('external-105','2026-11-12',10500000,'contribution',{type:'loans'},'Ingreso ajeno para Préstamos'),
+  expense('loan-payments','2026-11-30',52705784,'b9932fcc-efbf-42b7-a6e7-6ba860cb27b2')
+ ];
+ const result=personalFinanceSummary(ledger,'2026-11');
+ assert.equal(result.loansFunds,40700000);assert.equal(result.loansPayments,52705784);assert.equal(result.loansApplied,40700000);
+ assert.equal(result.loansOwnContribution,12005784);assert.equal(result.loansSurplus,0);
+});
+
 test('keeps unspent external funds separate from personal income and does not carry them into a different month',()=>{
  const ledger=emptyLedger();ledger.operations=[income('own-october','2026-10-01',200000,'own',null,'Sueldo'),income('fund','2026-10-05',400000,'contribution',card('visa','Visa')) ,expense('paid','2026-10-12',350000,'card',card('visa','Visa')),expense('later','2026-11-12',100000,'card',card('visa','Visa'))];
  const october=personalFinanceSummary(ledger,'2026-10'),november=personalFinanceSummary(ledger,'2026-11');
