@@ -103,6 +103,17 @@ test('manual passes and temporary loans appear in the entries total without beco
  assert.equal(overview.ownIncome,200000);assert.equal(overview.temporaryIncome,60000);assert.equal(overview.carriedIncome,25000);assert.equal(overview.totalIncome,285000);
 });
 
+test('external card funds left after a payment appear in monthly entries but not personal income',()=>{
+ const ledger=emptyLedger();ledger.operations=[
+  income('own','2026-12-01',200000,'own',null,'Sueldo'),
+  income('fund','2026-12-02',100000,'contribution',card('naranja','Naranja')),
+  expense('payment','2026-12-03',50000,'card',card('naranja','Naranja'))
+ ];
+ const personal=personalFinanceSummary(ledger,'2026-12'),overview=incomeOverview(ledger,'2026-12');
+ assert.equal(personal.ownIncomeReal,200000);assert.equal(personal.externalApplied,50000);assert.equal(personal.surplus,50000);
+ assert.equal(overview.totalIncome,200000);assert.equal(overview.totalIncome+personal.surplus,250000);
+});
+
 test('reproduces the November summary without counting the external difference as personal income',()=>{
  const ledger=emptyLedger();ledger.categories.push({id:'loans',name:'Préstamos'});ledger.operations=[
   income('own','2026-11-01',403780561,'own',null,'Ingresos propios'),
