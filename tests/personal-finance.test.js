@@ -82,6 +82,16 @@ test('keeps unspent external funds separate from personal income and does not ca
  assert.equal(november.cardFunds,0);assert.equal(november.ownExpensesReal,100000);assert.equal(november.personalResult,-100000);
 });
 
+test('matches card funding and payments when duplicate agenda entries use different IDs or letter casing',()=>{
+ const ledger=emptyLedger();ledger.operations=[
+  income('fund','2026-11-01',100000,'contribution',card('master-canonical','MASTER GALICIA MIA')),
+  expense('payment','2026-11-10',80000,'card',card('master-legacy','Master Galicia Mía'))
+ ];
+ const result=personalFinanceSummary(ledger,'2026-11'),funding=externalFundingSummary(ledger,'2026-11');
+ assert.equal(result.cards.length,1);assert.equal(result.cardApplied,80000);assert.equal(result.cardSurplus,20000);assert.equal(result.ownExpensesReal,0);
+ assert.equal(funding.cards.length,1);assert.equal(funding.contributionCard,100000);
+});
+
 test('manual passes and temporary loans appear in the entries total without becoming personal income',()=>{
  const ledger=emptyLedger();ledger.operations=[
   income('own','2026-11-01',200000,'own',null,'Sueldo'),
