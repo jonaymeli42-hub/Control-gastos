@@ -75,6 +75,16 @@ test('matches the requested peso examples exactly across two cards, partial paym
  assert.equal(sources.loanLoans,10000000);
 });
 
+test('applies November loan funds to loan-category payments and leaves only the uncovered difference',()=>{
+ const ledger=emptyLedger();ledger.categories.push({id:'loans',name:'Cuotas financieras'});ledger.operations=[
+  income('loan-funds','2026-11-03',470000,'loan',{type:'loans'},'Dinero para préstamos'),
+  expense('loan-payment','2026-11-12',527000,'loans')
+ ];
+ const result=personalFinanceSummary(ledger,'2026-11');
+ assert.equal(result.loansFunds,470000);assert.equal(result.loansPayments,527000);assert.equal(result.loansApplied,470000);
+ assert.equal(result.loansOwnContribution,57000);assert.equal(result.externalApplied,470000);assert.equal(result.surplus,0);
+});
+
 test('keeps unspent external funds separate from personal income and does not carry them into a different month',()=>{
  const ledger=emptyLedger();ledger.operations=[income('own-october','2026-10-01',200000,'own',null,'Sueldo'),income('fund','2026-10-05',400000,'contribution',card('visa','Visa')) ,expense('paid','2026-10-12',350000,'card',card('visa','Visa')),expense('later','2026-11-12',100000,'card',card('visa','Visa'))];
  const october=personalFinanceSummary(ledger,'2026-10'),november=personalFinanceSummary(ledger,'2026-11');
