@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {emptyLedger,validateLedger,makeBackup,validateBackup,totals} from '../ledger-model.js';
 import {externalFundingSummary,loanDescriptions,personalFinanceSummary} from '../personal-finance.js';
 import {createLinkedPaymentPair,saveLinkedPair} from '../linked-payments.js';
+import {incomeOverview} from '../income-overview.js';
 
 const leg=(date,cents,location='virtual')=>({date,location,cents});
 const income=(id,date,amount,source,target,description=id)=>({id,kind:'income',incomeSource:source,description,legs:[leg(date,amount)],...(target?{fundingTarget:target}:{})});
@@ -74,11 +75,40 @@ test('matches the requested peso examples exactly across two cards, partial paym
  assert.equal(sources.loanLoans,10000000);
 });
 
-test('recognizes surplus as personal income, and does not carry funding into a different month',()=>{
- const ledger=emptyLedger();ledger.operations=[income('fund','2026-10-05',400000,'contribution',card('visa','Visa')) ,expense('paid','2026-10-12',350000,'card',card('visa','Visa')),expense('later','2026-11-12',100000,'card',card('visa','Visa'))];
+test('keeps unspent external funds separate from personal income and does not carry them into a different month',()=>{
+ const ledger=emptyLedger();ledger.operations=[income('own-october','2026-10-01',200000,'own',null,'Sueldo'),income('fund','2026-10-05',400000,'contribution',card('visa','Visa')) ,expense('paid','2026-10-12',350000,'card',card('visa','Visa')),expense('later','2026-11-12',100000,'card',card('visa','Visa'))];
  const october=personalFinanceSummary(ledger,'2026-10'),november=personalFinanceSummary(ledger,'2026-11');
- assert.equal(october.cardSurplus,50000);assert.equal(october.ownIncomeReal,50000);assert.equal(october.ownExpensesReal,0);assert.equal(october.personalResult,50000);
+ assert.equal(october.cardSurplus,50000);assert.equal(october.surplus,50000);assert.equal(october.ownIncomeReal,200000);assert.equal(october.ownExpensesReal,0);assert.equal(october.personalResult,200000);
  assert.equal(november.cardFunds,0);assert.equal(november.ownExpensesReal,100000);assert.equal(november.personalResult,-100000);
+});
+
+test('manual passes and temporary loans appear in the entries total without becoming personal income',()=>{
+ const ledger=emptyLedger();ledger.operations=[
+  income('own','2026-11-01',200000,'own',null,'Sueldo'),
+  income('temporary','2026-11-02',60000,'temporary',null,'Temporal'),
+  {id:'pass',kind:'month',description:'Desde octubre',legs:[leg('2026-10-31',-25000),leg('2026-11-03',25000)]}
+ ];
+ const personal=personalFinanceSummary(ledger,'2026-11'),overview=incomeOverview(ledger,'2026-11');
+ assert.equal(personal.ownIncomeReal,200000);assert.equal(personal.temporaryIncome,60000);
+ assert.equal(overview.ownIncome,200000);assert.equal(overview.temporaryIncome,60000);assert.equal(overview.carriedIncome,25000);assert.equal(overview.totalIncome,285000);
+});
+
+test('reproduces the November summary without counting the external difference as personal income',()=>{
+ const ledger=emptyLedger();ledger.categories.push({id:'loans',name:'Préstamos'});ledger.operations=[
+  income('own','2026-11-01',403780561,'own',null,'Ingresos propios'),
+  income('contribution-visa','2026-11-02',247884000,'contribution',card('visa','Visa Galicia mia'),'Ajeno para Visa'),
+  income('loan-visa','2026-11-03',1328556200,'loan',card('visa','Visa Galicia mia'),'Préstamo para Visa'),
+  income('contribution-loans','2026-11-04',40700000,'contribution',{type:'loans'},'Ajeno para Préstamos'),
+  expense('historic-card-payment','2026-11-05',1725932718,'card'),
+  expense('other-costs','2026-11-06',275548740,'food')
+ ];
+ const result=personalFinanceSummary(ledger,'2026-11');
+ assert.equal(result.totalExpenses,2001481458);
+ assert.equal(result.surplus,1617140200);
+ assert.equal(result.unclassifiedCardPayments,1725932718);
+ assert.equal(result.ownIncomeReal,403780561);
+ assert.equal(result.ownExpensesReal,2001481458);
+ assert.equal(result.personalResult,-1597700897);
 });
 
 test('transfers, manual month passes, savings, and temporary loans do not become personal income or spending',()=>{

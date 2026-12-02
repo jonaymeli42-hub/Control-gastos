@@ -64,7 +64,7 @@ export function personalFinanceSummary(ledger,month){
  }
  const loansApplied=Math.min(loanFunds,loanPayments),loansOwnContribution=Math.max(0,loanPayments-loanFunds),loansSurplus=Math.max(0,loanFunds-loanPayments);
  const externalApplied=cardApplied+loansApplied,surplus=cardSurplus+loansSurplus;
- return {ownIncome,temporaryIncome,totalExpenses,cardFunds,cardPayments,cardApplied,cardSurplus,loansFunds:loanFunds,loansPayments:loanPayments,loansApplied,loansSurplus,loansOwnContribution,externalApplied,surplus,unclassifiedFunds,unclassifiedCardPayments,ownIncomeReal:ownIncome+surplus,ownExpensesReal:totalExpenses-externalApplied,personalResult:ownIncome+surplus-(totalExpenses-externalApplied),cards:[...cards.values()].sort((a,b)=>a.targetName.localeCompare(b.targetName,'es'))};
+ return {ownIncome,temporaryIncome,totalExpenses,cardFunds,cardPayments,cardApplied,cardSurplus,loansFunds:loanFunds,loansPayments:loanPayments,loansApplied,loansSurplus,loansOwnContribution,externalApplied,surplus,unclassifiedFunds,unclassifiedCardPayments,ownIncomeReal:ownIncome,ownExpensesReal:totalExpenses-externalApplied,personalResult:ownIncome-(totalExpenses-externalApplied),cards:[...cards.values()].sort((a,b)=>a.targetName.localeCompare(b.targetName,'es'))};
 }
 
 export {isCardCategory,isLoansCategory};
