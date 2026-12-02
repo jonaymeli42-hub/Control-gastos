@@ -1,7 +1,7 @@
 import {validPendingExpenses} from './pending-expenses.js?v=silent-1';
 import AgendaModel from './agenda-model.js?v=field-kinds-1';
 import {validateLinkedPairs} from './linked-payments.js?v=linked-funding-1';
-import {isCardCategory} from './personal-finance.js?v=personal-finance-1';
+import {isCardCategory} from './personal-finance.js?v=personal-finance-6';
 // Money is stored as integer centavos. This module contains no personal data.
 export const DEFAULT_CATEGORIES = [{id:'food',name:'Comida'},{id:'outings',name:'Salidas'},{id:'fuel',name:'Combustible'},{id:'transport',name:'Transporte'},{id:'card',name:'Tarjeta'},{id:'uncategorized',name:'Sin categoría'}];
 export const emptyLedger = () => ({operations:[],categories:structuredClone(DEFAULT_CATEGORIES)});
@@ -29,7 +29,7 @@ export function validateLedger(input){
   if(op.kind==='income')require(['own','contribution','loan','temporary'].includes(op.incomeSource),'Origen del ingreso inválido.');else require(op.incomeSource===undefined,'Solo los ingresos tienen origen.');
   if(op.incomeCategory!==undefined)require(op.kind==='income'&&((op.incomeSource==='own'&&['salary','mel','misa','extra'].includes(op.incomeCategory))||(op.incomeSource==='contribution'&&op.incomeCategory==='card-loan')),'Detalle del ingreso propio inválido.');
   if(op.kind==='expense')require(ids.has(op.categoryId),'El gasto necesita una categoría válida.');else require(op.categoryId===undefined,'Solo los gastos tienen categoría.');
-  if(op.fundingTarget!==undefined){const target=op.fundingTarget;keys(target,['type','targetId','targetName']);require(op.kind==='income'&&['contribution','loan'].includes(op.incomeSource)&&plain(target)&&['card','loans'].includes(target.type),'El destino de los fondos recibidos no es válido.');if(target.type==='card')require(validId(target.targetId)&&typeof target.targetName==='string'&&target.targetName.trim()===target.targetName&&target.targetName.length>0&&target.targetName.length<=100,'Elegí una tarjeta válida para este ingreso.');else require(target.targetId===undefined&&target.targetName===undefined,'Los préstamos se identifican con la descripción, sin una tarjeta.');}
+  if(op.fundingTarget!==undefined){const target=op.fundingTarget;keys(target,['type','targetId','targetName']);require(op.kind==='income'&&['contribution','loan'].includes(op.incomeSource)&&plain(target)&&['card','loans','category'].includes(target.type),'El destino de los fondos recibidos no es válido.');if(target.type==='card')require(validId(target.targetId)&&typeof target.targetName==='string'&&target.targetName.trim()===target.targetName&&target.targetName.length>0&&target.targetName.length<=100,'Elegí una tarjeta válida para este ingreso.');else if(target.type==='category')require(validId(target.targetId)&&ids.has(target.targetId)&&target.targetName===undefined,'Elegí una categoría válida para este ingreso.');else require(target.targetId===undefined&&target.targetName===undefined,'Los préstamos se identifican con la descripción, sin una tarjeta.');}
   if(op.paymentTarget!==undefined){const target=op.paymentTarget;keys(target,['type','targetId','targetName']);require(op.kind==='expense'&&plain(target)&&target.type==='card'&&isCardCategory(input.categories.find(category=>category.id===op.categoryId))&&validId(target.targetId)&&typeof target.targetName==='string'&&target.targetName.trim()===target.targetName&&target.targetName.length>0&&target.targetName.length<=100,'El destino del pago de tarjeta no es válido.');}
  }
  validateLinkedPairs(input.operations);
